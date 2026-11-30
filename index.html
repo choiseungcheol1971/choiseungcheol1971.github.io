@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>Marine Calculator</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" async onload="window._xlsxLoadState='loaded'" onerror="window._xlsxLoadState='error'"></script>
+<script src="./js/xlsx.full.min.js" async onload="window._xlsxLoadState='loaded'" onerror="window._xlsxLoadState='error'"></script>
 <style>
     :root {
         --primary-color: #1b3b6f;
@@ -1218,6 +1218,99 @@
         border-color: #ffffff !important;
         color: #ffffff !important;
     }
+/* ================= Sub-Screen HELP Button & Modal ================= */
+.help-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1.2;
+    vertical-align: middle;
+    background-color: #1f2937;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.help-btn:active {
+    opacity: 0.8;
+}
+.help-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 9999;
+    box-sizing: border-box;
+}
+.help-modal-backdrop.open {
+    display: flex;
+}
+.help-modal-card {
+    width: 100%;
+    max-width: 500px;
+    max-height: 82vh;
+    background: #0b0f17;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+    border-radius: 10px;
+    padding: 14px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+}
+.help-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #4b5563;
+}
+.help-modal-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+}
+.help-close-btn {
+    background: #1f2937;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.help-modal-body {
+    font-size: 13px;
+    line-height: 1.6;
+}
+.help-modal-body p {
+    margin: 0 0 8px 0;
+}
+.help-divider {
+    border: 0;
+    border-top: 1px dashed #6b7280;
+    margin: 12px 0;
+}
+.help-en {
+    color: #ffffff;
+}
+.help-ko {
+    color: #d1d5db;
+}
 </style>
 </head>
 <body class="main-menu-active">
@@ -2091,48 +2184,7 @@
     function openScreenInBrowser(targetId, ev) {
         if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
         try { savePpState(); saveRlsState(); saveGcsState(); } catch (e) {}
-
-        const href = window.location.href || '';
-        const baseUrl = href.split('#')[0];
-        const targetUrl = baseUrl + '#' + targetId;
-        const proto = (window.location.protocol || '').toLowerCase();
-        const ua = navigator.userAgent || '';
-        const isAndroid = /Android/i.test(ua);
-        const isInAppWebView = isAndroid && (
-            /\bwv\b/i.test(ua) ||
-            /KAKAOTALK|NAVER|FBAN|FBAV|Instagram|Line|DaumApps|WebView/i.test(ua)
-        );
-        let isInIframe = false;
-        try { isInIframe = (window.self !== window.top); } catch (e) { isInIframe = true; }
-
-        // 1) 인앱 웹뷰(카카오톡/네이버 등)에서 http/https로 열린 경우에만 외부 브라우저 호출 + 미전환 시 즉시 폴백
-        if ((proto === 'http:' || proto === 'https:') && isInAppWebView) {
-            try {
-                const scheme = proto.replace(':', '');
-                const noScheme = targetUrl.replace(/^https?:\/\//i, '');
-                window.location.href = `intent://${noScheme}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
-                setTimeout(() => {
-                    if (document.visibilityState === 'visible') {
-                        openScreen(targetId);
-                    }
-                }, 700);
-                return false;
-            } catch (e) {}
-            openScreen(targetId);
-            return false;
-        }
-
-        // 2) Google Sites 등 iframe 내부에서 http/https로 열린 경우 새 브라우저 탭으로 탈출
-        if ((proto === 'http:' || proto === 'https:') && isInIframe) {
-            try {
-                const win = window.open(targetUrl, '_blank', 'noopener');
-                if (win) return false;
-            } catch (e) {}
-            openScreen(targetId);
-            return false;
-        }
-
-        // 3) 이미 브라우저(Chrome/삼성 인터넷/Safari 등)이거나 로컬 파일(file:/content:)인 경우 새 탭/재로딩 없이 즉시 전환
+        // Capacitor 네이티브 앱(WebView) 내부 화면 전환 전용
         openScreen(targetId);
         return false;
     }
@@ -6603,12 +6655,7 @@
         openScreen(target, true);
     });
 
-    // 오프라인/비행기 모드 실행용 Service Worker 등록
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
-    }
+    // 네이티브 앱 패키징 버전: 로컬 파일 직접 실행 (Service Worker 미사용)
 
     // 일반 모바일 브라우저 접속 시 첫 터치로 주소창 숨김(전체화면 전환) 시도
     (function setupAutoFullscreen() {
@@ -6637,6 +6684,249 @@
     } else {
         initMarineCalculator();
     }
+</script>
+<!-- ================= Feature HELP Modal ================= -->
+<div id="featureHelpModal" class="help-modal-backdrop" onclick="handleHelpBackdropClick(event)">
+  <div class="help-modal-card" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="help-modal-header">
+      <h3 id="helpModalTitle" class="help-modal-title">HELP</h3>
+      <button type="button" class="help-close-btn" onclick="closeFeatureHelp()">Close</button>
+    </div>
+    <div id="helpModalBody" class="help-modal-body"></div>
+  </div>
+</div>
+
+<script>
+const FEATURE_HELP_DATA = {
+  passage: {
+    title: "1. PASSAGE PLAN / 항로 계획",
+    html: `
+      <div class="help-en">
+        <p>First, on your computer, save only the sheet containing the data section from your Passage Plan separately, then copy it to your smartphone.</p>
+        <p>Creating a <strong>PASSAGE PLAN</strong> folder inside the <strong>DOCUMENTS</strong> or <strong>DOWNLOAD</strong> folder and storing all files in one place makes them easy to find.</p>
+        <p>Tap <strong>CHOOSE FILE</strong> to import the file.</p>
+        <p>Once data loads automatically, check whether <strong>DIST TO GO</strong> in Excel matches <strong>DTG</strong> in the app to verify that the data was extracted accurately.</p>
+        <p>Even if they do not match, you can ignore it and press the green <strong>Rhumb line Sailing</strong> button.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>먼저, 컴퓨터에서 PASSAGE PLAN에서 데이터 부분이 있는 시트만 따로 저장한후 스마트폰에 복사합니다.</p>
+        <p>DOCUMENTS 폴더나 DOWNLOAD 폴더에 PASSAGE PLAN 폴더를 만들어서 한곳에 저장하면 찾기가 용이합니다.</p>
+        <p>CHOOSE FILE을 눌러서 파일을 불어옵니다.</p>
+        <p>자동으로 데이터를 불러오면 먼저 데이터를 정확하게 추출했는지 EXCEL의 DIST TO GO와 앱에서 DTG가 일치하는지 확인합니다.</p>
+        <p>만약, 일치하지 않더라도 무시하고, 녹색 버튼 Rhumb line Sailing을 누릅니다.</p>
+      </div>
+    `
+  },
+  rhumb: {
+    title: "2. Rhumb Line Sailing / 등각항로 항법",
+    html: `
+      <div class="help-en">
+        <p>When you press <strong>Rhumb line Sailing</strong>, only the latitude and longitude data from the extracted data are copied, and the app compares the course, distance, and <strong>DTG</strong> values against Passage Plan. If the result values differ, it recalculates overlapping values to automatically correct any values with extraction errors. If the DTG of the EXCEL file and Rhumb line Sailing differ, you must manually inspect and correct all data. If you find any problems with this part, please contact <strong>monachi71@gmail.com</strong>.</p>
+        <p>Save the completely corrected file using the Save button as <code>filename.json</code> in the Passage Plan folder. Since verification is complete, you can simply <strong>Load</strong> the JSON file from then on.</p>
+        <p>Pressing the red <strong>GPS (Route Plotter)</strong> button at the top activates the GPS Plotter linked with Rhumb Line Sailing.</p>
+        <p>A feature has been added so you can use the <strong>Add</strong> and <strong>Del</strong> buttons to add or delete waypoints when taking an <strong>ADD</strong> waypoint or <strong>SHORT CUT</strong> during navigation.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>Rhumb line Sailing을 누르면 추출한 데이터 중 경위도의 데이터만 복사되며, Passage Plan의 침로 및 거리 DTG값을 비교하여 결과 값이 다를 경우 모든 값들을 중첩 계산하여, 추출 에러가 있는 값들을 자동 보정해 줍니다. 만약, EXCEL 파일과 Rhumb line Sailing의 DTG가 다를 경우 모든 데이터를 수동으로 점검 및 수정해야 합니다. 이 부분에 대한 문제점 발견시, monachi71@gmail.com으로 문의 바랍니다.</p>
+        <p>완벽하게 수정된 파일은 저장하기 버튼을 눌러서 Passage Plan 폴더에 파일이름.json으로 저장합니다. 검증이 완료되었으므로, 다음부터는 json파일을 Load하여 사용하면 됩니다.</p>
+        <p>윗쪽의 빨간색 버튼 GPS (Route Plotter)를 누르면, Rhumb Line Sailing과 연동된 GPS Plotter가 작동합니다.</p>
+        <p>항해중 변침점을 ADD 또는 SHORT CUT으로 가려고 할때 Add, Del 버튼을 사용하여 추가 및 삭제할수 있도록 기능을 추가하였습니다.</p>
+      </div>
+    `
+  },
+  greatcircle: {
+    title: "3. Great Circle Sailing / 대권항로 항법",
+    html: `
+      <div class="help-en">
+        <p>Once you enter the departure and arrival latitude and longitude coordinates, the app calculates latitudes along the great circle route at every 5-degree longitude interval.</p>
+        <p>For sections navigated by composite great circle sailing in between, tap the <strong>Add</strong> button to add latitude and longitude coordinates; only that section is calculated by <strong>Rhumb line Sailing</strong>, and the following section is calculated by great circle sailing again.</p>
+        <p>When input is complete, press the <strong>Send Rhumb line Sailing</strong> button to copy all latitude and longitude coordinates to Rhumb Line Sailing, and <strong>Co</strong>, <strong>Dist</strong>, and <strong>DTG</strong> by Rhumb line Sailing are calculated for all coordinates.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>출발지 및 도착지 경위도를 입력하면 매 5도 경도 간격으로 위도를 대권 항법으로 계산합니다.</p>
+        <p>중간에 집성 대권 항법으로 항해하는 구역은 Add버튼을 눌러 경위도를 추가하면 그 구간만 Rhumb line Sailing으로 계산되며, 그 다음 구역은 다시 대권 항법으로 계산합니다.</p>
+        <p>입력이 완료되면, Send Rhumb line Sailing 버튼을 누르면, 모든 경위도가 Rhumb line Sailing으로 복사되며, 모든 경위도에 대한 Rhumb line Sailing에 의한 Co 및 Dist, DTG가 계산됩니다.</p>
+      </div>
+    `
+  },
+  wind: {
+    title: "4. True Wind & Speed / 진풍향·진풍속",
+    html: `
+      <div class="help-en">
+        <p>Using the Live GPS position, the app automatically calculates the ship's course and speed, and once you enter only the apparent wind direction and apparent wind speed from the anemometer, it automatically calculates true wind direction and true wind speed.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>Live GPS 위치를 사용하여 본선 침로 및 속력을 자동 계산하고, 풍향 풍속계의 시풍향 및 시풍속만 입력해 주면, 진풍향 및 진풍속을 자동 계산합니다.</p>
+      </div>
+    `
+  },
+  sun: {
+    title: "5. Sun rise & Sun set / 일출·일몰",
+    html: `
+      <div class="help-en">
+        <p>It automatically calculates sunrise and sunset times for your current position and current time. If the time zone of your current position differs from the time zone in use on board, enter the time zone being used on board.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>현재 위치와 현재 시간에 대한 일출몰 시간을 자동 계산합니다. 만약, 현재 위치의 시간대와 본선에서 사용중인 시간대가 다르다면, 본선에서 사용중인 시간대를 입력해 주면 됩니다.</p>
+      </div>
+    `
+  },
+  azimuth: {
+    title: "6. Sun Azimuth & Gyro Error / 태양 방위각·자이로 오차",
+    html: `
+      <div class="help-en">
+        <p>When observing the sun's bearing with an Azimuth Circle using the current position and current time, pressing the <strong>Observe</strong> button freezes the current position and current time.</p>
+        <p>Enter the measured sun bearing into <strong>Input Gyro (Zg)</strong>, and <strong>Gyro Error</strong> is calculated automatically.</p>
+        <p>For reference, measuring Gyro Error using the sun is most accurate around sunrise and sunset times.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>현재 위치와 현재 시간을 이용하여 Azimuth Circle로 태양 방위 관측시 Observe 버튼을 누르면, 현재 위치와 현재 시간이 멈춥니다.</p>
+        <p>Input Gyro (Zg)에 측정한 태양 방위를 입력하면, 자동으로 Gyro Error가 계산됩니다.</p>
+        <p>참고로, 태양을 이용한 Gyro Error측정은 일출몰 시간일때가 가장 정확합니다.</p>
+      </div>
+    `
+  },
+  tvmdc: {
+    title: "7. TVMDC Table / 진침로·편차·자차·나침반 침로",
+    html: `
+      <div class="help-en">
+        <p>This feature was created after seeing many junior officers have difficulty calculating deviation and variation properly; an explanation of the <strong>Var'</strong> extraction formula is provided for reference, and I hope it helps in practical work.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>많은 초보 항해사들이 자차 및 편차 계산을 제대로 하지 못하는 것을 보고 만들게 되었으며, Var' 추출 계산식에 대한 설명을 기재해 두었으니 참조바라며, 모쪼록 실무에 도움이 되었으면 합니다.</p>
+      </div>
+    `
+  },
+  midroute: {
+    title: "8. Mid-Route Lat Long / 항로 중 경유 위·경도",
+    html: `
+      <div class="help-en">
+        <p>Use this when plotting a course on charts requires connecting two charts.</p>
+        <p>After entering <strong>Dep Lat. Long</strong> and <strong>Arr Lat. Long</strong>, entering <strong>Req. Lat</strong> automatically calculates longitude, <strong>Co</strong>, and <strong>Dist</strong>, while entering <strong>Req Long</strong> automatically calculates latitude, <strong>Co</strong>, and <strong>Dist</strong>.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>해도에 침로 작도시 두개의 해도를 연결해야 할 필요가 있을 경우 사용합니다.</p>
+        <p>Dep Lat. Long와 Arr Lat. Long를 입력후, Req. Lat를 입력하면, 경도, Co, Dist가 자동 계산되고, Req Long를 입력하면, 위도, Co, Dist가 자동 계산됩니다.</p>
+      </div>
+    `
+  },
+  eta: {
+    title: "9. ETA / 도착 예정시각 및 요구 속력",
+    html: `
+      <div class="help-en">
+        <p>When calculating ETA manually, select <strong>Use</strong> for <strong>Dep Lat. Long</strong> and <strong>Arr Lat. Long</strong>. <strong>Dep Lat. Long</strong> is entered manually, while <strong>Arr Lat. Long</strong> connects to GPS Plotter and automatically calculates up to <strong>DTG</strong>.</p>
+        <p>For 100% manual calculation, enter the same values or all <code>0</code> for <strong>Dep Lat. Long</strong> and <strong>Arr Lat. Long</strong>, then enter <strong>DTG</strong> manually.</p>
+        <p>Enter <strong>Time Diff</strong>, enter the reference time in <strong>Input Custom Time</strong>, and enter <strong>Input Speed</strong> to calculate ETA.</p>
+        <p>For real-time ETA calculation, select the <strong>Use</strong> button for <strong>Live GPS</strong> and <strong>Arr Lat. Long</strong>, which automatically syncs with <strong>Current Time</strong> and <strong>Present Speed</strong> to calculate real-time ETA at the bottom center of the screen.</p>
+        <p>If ETA time adjustment is needed, select the <strong>Use</strong> button for <strong>Live GPS</strong> and <strong>Arr Lat. Long</strong>, then enter the desired arrival time in <strong>Input Req. ETA</strong> to calculate <strong>Req. Speed</strong> in real time at the bottom right of the screen.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>수동으로 ETA 계산시 Dep Lat. Long와 Arr Lat. Long의 Use를 선택합니다. Dep Lat. Long는 수동 입력하고, Arr Lat. Long는 GPS Plotter와 연결되어 DTG까지 자동 계산됩니다.</p>
+        <p>100% 수동 계산시에는 Dep Lat. Long와 Arr Lat. Long를 같게 하거나 모두 0으로 입력 후, DTG를 수동으로 입력합니다.</p>
+        <p>Time Diff를 입력하고, Input Custom Time에 기준 시간을 입력하고 Input Speed를 입력하면 ETA가 계산됩니다.</p>
+        <p>실시간 ETA 계산시에는 Live GPS와 Arr Lat. Long의 Use단추를 선택하면, Current Time과 Present Speed와 자동 연동되어 화면 중앙 하단에 실시간 ETA가 계산됩니다.</p>
+        <p>ETA 시간 조정이 필요한 경우, Live GPS와 Arr Lat. Long의 Use단추를 선택한 후, Input Req. ETA에 도착 예정 시간을 입력하면, 화면 우측 하단에 Req. Speed가 실시간으로 계산됩니다.</p>
+      </div>
+    `
+  },
+  plotter: {
+    title: "10. GPS (Route Plotter) / GPS 경로 플로터",
+    html: `
+      <div class="help-en">
+        <p>Since this is linked with Rhumb Line Sailing, upload the WPs you want to use into Rhumb Line Sailing.</p>
+        <p>Based on the Live GPS position, it calculates course and distance and automatically finds and displays the next WP on screen. If <strong>NEXT WP</strong> is displayed differently, you can select NEXT WP manually. There are two selection methods: first, tap the WP name at the top of the screen to open <strong>WP LIST</strong> and tap the desired WP.</p>
+        <p>Second, tap the desired WP in the list below.</p>
+        <p>Starting 1 mile before WP arrival, it announces the distance until alteration of course and the next course by voice every 0.1 mile. At 0.3 miles, the final announcement plays and it automatically switches to the next WP.</p>
+        <p>It announces XTE by voice every 0.05 mile.</p>
+        <p>For 0.05 mile to port, it announces <code>0.05 cable to stb'd</code>, and for 0.05 mile to starboard, it announces <code>0.05 cable to port</code>.</p>
+      </div>
+      <hr class="help-divider" />
+      <div class="help-ko">
+        <p>Rhumb Line Sailing과 연결되어 있으니, Rhumb Line Sailing에 사용할 WP를 업로드하세요.</p>
+        <p>Live GPS 위치를 기준으로 침로 및 거리를 계산하여 자동으로 다음 WP를 찾아서 화면에 표시합니다. 만약, NEXT WP가 다르게 표시되면, 수동으로 NEXT WP를 선택하시면 됩니다. 선택 방법은 2가지가 있으며, 첫째는 그림 윗쪽의 WP이름을 누르면 WP LIST가 나타나며, 원하는 WP를 누르면 됩니다.</p>
+        <p>둘째는 아래 리스트에서 원하는 WP를 누르면 됩니다.</p>
+        <p>WP 도착 1마일전부터 매 0.1마일마다 변침전까지 거리 및 다음 코스를 음성으로 알려줍니다. 0.3마일이 되면 마지막 방송이 나오며, 다음 WP로 자동 변경됩니다.</p>
+        <p>매 0.05마일마다 XTE를 음성으로 알려줍니다.</p>
+        <p>좌현 0.05마일 경우 0.05 cable to stb'd, 우현 0.05마일일 경우 0.05 cable to port.</p>
+      </div>
+    `
+  }
+};
+
+function openFeatureHelp(key) {
+  const item = FEATURE_HELP_DATA[key];
+  if (!item) return;
+  const titleEl = document.getElementById("helpModalTitle");
+  const bodyEl = document.getElementById("helpModalBody");
+  if (titleEl) titleEl.textContent = item.title;
+  if (bodyEl) bodyEl.innerHTML = item.html;
+  const modal = document.getElementById("featureHelpModal");
+  if (modal) modal.classList.add("open");
+}
+
+function closeFeatureHelp() {
+  const modal = document.getElementById("featureHelpModal");
+  if (modal) modal.classList.remove("open");
+}
+
+function handleHelpBackdropClick(event) {
+  if (event.target && event.target.id === "featureHelpModal") {
+    closeFeatureHelp();
+  }
+}
+
+(function attachHelpButtonsToTitles() {
+  const titleMap = {
+    "passage plan": "passage",
+    "rhumb line sailing": "rhumb",
+    "great circle sailing": "greatcircle",
+    "true wind & speed": "wind",
+    "sun rise & set": "sun",
+    "sunrise & sunset": "sun",
+    "sun azimuth & gyro error": "azimuth",
+    "tvmdc table": "tvmdc",
+    "mid-route lat/long": "midroute",
+    "mid-route lat long": "midroute",
+    "eta": "eta",
+    "eta calculation": "eta",
+    "gps (route plotter)": "plotter"
+  };
+
+  function inject() {
+    const headings = document.querySelectorAll("h1, h2, h3, .sub-title-unified");
+    headings.forEach((el) => {
+      if (el.dataset.helpInjected === "1") return;
+      const text = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const key = titleMap[text];
+      if (!key) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "help-btn";
+      btn.textContent = "HELP";
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        openFeatureHelp(key);
+      });
+      el.appendChild(btn);
+      el.dataset.helpInjected = "1";
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", inject);
+  } else {
+    inject();
+  }
+})();
 </script>
 </body>
 </html>
