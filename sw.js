@@ -1,4 +1,4 @@
-const CACHE_NAME = 'marine-cal-v3.0';
+const CACHE_NAME = 'marine-cal-v3.1';
 const CORE_ASSETS = [
   './',
   './index.html',
