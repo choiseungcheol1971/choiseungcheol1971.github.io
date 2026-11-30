@@ -6710,16 +6710,16 @@ const FEATURE_HELP_DATA = {
       </div>
       <hr class="help-divider" />
       <div class="help-ko">
-        <p>먼저, 컴퓨터에서 PASSAGE PLAN에서 데이터 부분이 있는 시트만 따로 저장한후 스마트폰에 복사합니다.</p>
+        <p>먼저, 컴퓨터에서 PASSAGE PLAN의 데이터 부분이 있는 시트만 따로 저장한후 스마트폰에 복사합니다.</p>
         <p>DOCUMENTS 폴더나 DOWNLOAD 폴더에 PASSAGE PLAN 폴더를 만들어서 한곳에 저장하면 찾기가 용이합니다.</p>
-        <p>CHOOSE FILE을 눌러서 파일을 불어옵니다.</p>
+        <p>CHOOSE FILE을 눌러서 파일을 불러옵니다.</p>
         <p>자동으로 데이터를 불러오면 먼저 데이터를 정확하게 추출했는지 EXCEL의 DIST TO GO와 앱에서 DTG가 일치하는지 확인합니다.</p>
         <p>만약, 일치하지 않더라도 무시하고, 녹색 버튼 Rhumb line Sailing을 누릅니다.</p>
       </div>
     `
   },
   rhumb: {
-    title: "2. Rhumb Line Sailing / 등각항로 항법",
+    title: "2. Rhumb Line Sailing / 항정선 항법",
     html: `
       <div class="help-en">
         <p>When you press <strong>Rhumb line Sailing</strong>, only the latitude and longitude data from the extracted data are copied, and the app compares the course, distance, and <strong>DTG</strong> values against Passage Plan. If the result values differ, it recalculates overlapping values to automatically correct any values with extraction errors. If the DTG of the EXCEL file and Rhumb line Sailing differ, you must manually inspect and correct all data. If you find any problems with this part, please contact <strong>monachi71@gmail.com</strong>.</p>
@@ -6747,8 +6747,8 @@ const FEATURE_HELP_DATA = {
       <hr class="help-divider" />
       <div class="help-ko">
         <p>출발지 및 도착지 경위도를 입력하면 매 5도 경도 간격으로 위도를 대권 항법으로 계산합니다.</p>
-        <p>중간에 집성 대권 항법으로 항해하는 구역은 Add버튼을 눌러 경위도를 추가하면 그 구간만 Rhumb line Sailing으로 계산되며, 그 다음 구역은 다시 대권 항법으로 계산합니다.</p>
-        <p>입력이 완료되면, Send Rhumb line Sailing 버튼을 누르면, 모든 경위도가 Rhumb line Sailing으로 복사되며, 모든 경위도에 대한 Rhumb line Sailing에 의한 Co 및 Dist, DTG가 계산됩니다.</p>
+        <p>중간에 집성 대권 항법으로 항해하는 구역은 Add버튼을 누른 후 경위도를 추가하면 그 구간만 항정선 항법으로 계산되며, 그 다음 구역은 다시 대권 항법으로 계산합니다.</p>
+        <p>입력이 완료되면, Send Rhumb line Sailing 버튼을 누르면, 모든 경위도가 Rhumb line Sailing으로 복사되며, 모든 경위도에 대하여 항정선 항법에 의한 Co 및 Dist, DTG가 계산됩니다.</p>
       </div>
     `
   },
@@ -6814,7 +6814,7 @@ const FEATURE_HELP_DATA = {
       <hr class="help-divider" />
       <div class="help-ko">
         <p>해도에 침로 작도시 두개의 해도를 연결해야 할 필요가 있을 경우 사용합니다.</p>
-        <p>Dep Lat. Long와 Arr Lat. Long를 입력후, Req. Lat를 입력하면, 경도, Co, Dist가 자동 계산되고, Req Long를 입력하면, 위도, Co, Dist가 자동 계산됩니다.</p>
+        <p>Dep Lat. Long와 Arr Lat. Long를 입력후, Req. Lat를 입력하면, Long, Co, Dist가 자동 계산되고, Req Long를 입력하면, Lat, Co, Dist가 자동 계산됩니다.</p>
       </div>
     `
   },
